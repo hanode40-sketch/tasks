@@ -306,7 +306,7 @@ function renderTabs(){
   $('fab').style.display=D.canAssign&&(TAB==='assigned'||TAB==='today'||TAB==='team')?'block':'none';
 }
 function taskCard(t){
-  const over=isOver(t), meTo=t.to===D.me.u, meBy=t.by===D.me.u||D.me.r==='مدير';
+  const over=isOver(t), meTo=t.to===D.me.u, meBy=t.by===D.me.u||D.me.r==='مدير'||D.me.r==='مدير تنفيذي';
   const cls=t.status==='done'?'done':t.status==='cancel'?'cancel':over?'over':'';
   let b=`<span class="bd ${t.status}">${t_('st_'+t.status)}</span>`;
   if(t.prio==='high'&&isOpen(t)) b+=`<span class="bd high">${t_('pHigh')}</span>`;
@@ -511,7 +511,7 @@ window.AUTO = (function () {
   let G = [], OPEN = {}, LOADING = false, LAST = 0, ERR = '';
   try { OPEN = JSON.parse(localStorage.getItem('nwAutoOpen') || '{}'); } catch (e) {}
   const call = (a, b) => window.NWAuth && NWAuth.call ? NWAuth.call(a, b || {}).catch(() => null) : Promise.resolve(null);
-  const myGar = () => { const g = ((DD() && DD().me && D.me.g) || (window.NWAuth && NWAuth.garages) || []).map(x => String(x).replace(/كراج/g, '').trim()).filter(Boolean); return (DD() && DD().me && D.me.r === 'مدير') ? [] : g; };
+  const myGar = () => { const g = ((DD() && DD().me && D.me.g) || (window.NWAuth && NWAuth.garages) || []).map(x => String(x).replace(/كراج/g, '').trim()).filter(Boolean); return (DD() && DD().me && (D.me.r === 'مدير' || D.me.r === 'مدير تنفيذي')) ? [] : g; };
   const inMine = g => { const m = myGar(); return !m.length || m.includes(g); };
   const isSup = () => !!(DD() && (DD().canAssign || (DD().me && /مدير|مشرف/.test(DD().me.r || ''))));
 
