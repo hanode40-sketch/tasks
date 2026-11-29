@@ -270,6 +270,14 @@ async function apiGet(){
   try{ const r=await fetch(TASKS_URL+'?action=boot&month='+encodeURIComponent(MONTH)+'&authToken='+encodeURIComponent(token())); const j=await r.json(); if(j.error==='AUTH'&&window.NWAuth) NWAuth.relogin(); return j; }
   catch(e){ return {ok:false,error:'NETWORK'}; }
 }
+/* صورة الإنجاز: تنقرأ من السكربت بعد التحقق من الصلاحية — لو السكربت قديم يفتح الرابط مثل قبل */
+document.addEventListener('click',async e=>{ const a=e.target.closest('a[data-tph]'); if(!a) return; e.preventDefault();
+  const r=await apiPost({action:'photo',id:a.dataset.tph});
+  if(!r||!r.ok||!r.b64){ if(r&&r.error==='bad_action') window.open(a.href,'_blank'); else alert((r&&r.error)==='forbidden'?'ليس لديك صلاحية':'تعذّر فتح الصورة'); return; }
+  const o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';
+  o.innerHTML='<img alt="" style="max-width:100%;max-height:100%;border-radius:12px">'; o.firstChild.src='data:'+(r.mime||'image/jpeg')+';base64,'+r.b64;
+  const k=ev=>{ if(ev.key==='Escape') close(); }, close=()=>{ o.remove(); document.removeEventListener('keydown',k); };
+  o.onclick=close; document.addEventListener('keydown',k); document.body.appendChild(o); });
 async function apiPost(body){
   if(!configured()) return {ok:false,error:'CONFIG'};
   if(window.NWAuth) NWAuth.attach(body);
@@ -318,7 +326,7 @@ function taskCard(t){
   if(meBy&&!meTo&&isOpen(t)) acts+=`<button class="btn ghost" data-a="cancel" data-id="${t.id}">${t_('cancelTask')}</button>`;
   const since=t.status==='doing'?t.started:t.created;
   const stuck=isOpen(t)?`<div class="stuck">⏳ ${t_('stuckAt')}: <b>${esc(meTo?t_('you'):t.toName)}</b> · ${t.status==='doing'?t_('st_doing'):t_('notStarted')} ${t_('since')} ${esc(agoTxt(since))}</div>`:'';
-  const res=t.status==='done'?`<div class="res">✔ ${t_('doneAt')} ${esc(fmtIso(t.done))}${t.note?' — '+esc(t.note):''}${t.photo?` · <a href="${esc(t.photo)}" target="_blank" rel="noopener">${t_('photo')}</a>`:''}</div>`:'';
+  const res=t.status==='done'?`<div class="res">✔ ${t_('doneAt')} ${esc(fmtIso(t.done))}${t.note?' — '+esc(t.note):''}${t.photo?` · <a href="${esc(t.photo)}" data-tph="${esc(t.id)}" target="_blank" rel="noopener">${t_('photo')}</a>`:''}</div>`:'';
   return `<div class="task ${cls}"><div class="hd"><h3>${esc(t.title)}</h3><div class="badges">${b}</div></div>
     <div class="meta">⏰ ${t_('due')}: <b>${esc(fmtDue(t))}</b>${t.garage?` · 📍 ${esc(gName(t.garage))}`:''}<br>
     ${meTo?`${t_('from')}: <b>${esc(t.byName)}</b>`:`${t_('assignee')}: <b>${esc(t.toName)}</b>${t.by!==D.me.u?` · ${t_('from')}: ${esc(t.byName)}`:''}`}</div>
