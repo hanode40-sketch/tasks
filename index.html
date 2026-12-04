@@ -251,7 +251,7 @@ const I18N={
 };
 function t_(k){ const v=I18N[LANG][k]; return v==null?(I18N.ar[k]??k):v; }
 const GARAGE_EN={'الشميسي':'Al-Shumaisi','الرياض':'Riyadh','المدينة':'Madinah','تبوك':'Tabuk','حائل':'Hail','خميس مشيط':'Khamis Mushait','جازان':'Jazan','البشائر':'Al-Bashayer','بريدة':'Buraydah'};
-const ROLE_EN={'مدير':'Manager','مشرف':'Supervisor','مرحّل':'Dispatcher','مرحل':'Dispatcher','موظف':'Employee'};
+const ROLE_EN={'مدير':'Manager','مدير تنفيذي':'Executive Manager','مشرف':'Supervisor','مرحّل':'Dispatcher','مرحل':'Dispatcher','موظف':'Employee','مشرف الجودة':'Quality Supervisor','مشرف التخطيط':'Planning Supervisor','مشرف المخالفات المرورية':'Traffic Violations Supervisor'};
 function gName(g){ if(LANG!=='en') return g; const x=String(g).trim(), k=x.replace(/^كراج\s*/,''); const e=GARAGE_EN[k]; return e?(k!==x?e+' Garage':e):x; }
 function gList(a){ return (a||[]).map(gName).join(LANG==='en'?', ':'، '); }
 function rName(r){ return LANG==='en'?(ROLE_EN[String(r).trim()]||r):r; }
@@ -352,7 +352,7 @@ function renderToday(){
       <p class="sub">${t_('xOfY').replace('{a}',done).replace('{b}',cl.length)}</p>
       <div class="prog"><i style="width:${cl.length?Math.round(done*100/cl.length):0}%"></i></div>
       ${cl.map((c,i)=>`<div class="chk ${c.done?'done':''}" data-i="${i}"><span class="box">${c.done?'✓':''}</span><span class="tx">${esc(c.item)}</span>${c.done?`<span class="tm">${c.auto?`<span class="autot" title="${LANG==='en'?'Ticked automatically from the programs':'تعلّم تلقائياً من البرامج'}">⚡ ${LANG==='en'?'auto':'تلقائي'}</span> `:''}${hhmm(c.done)}</span>`:''}</div>`).join('')}
-      <p class="sub" style="margin-top:8px">⚡ ${LANG==='en'?'Items linked to the programs (handover, routes, breakdowns…) tick themselves when you do them.':'البنود المرتبطة بالبرامج (التسليم، المسارات، الأعطال…) تتعلّم لحالها أول ما تسوّيها.'}</p></div>`;
+      <p class="sub" style="margin-top:8px">⚡ ${LANG==='en'?'Items linked to the programs (handover, routes, breakdowns, roster, reports, fines…) tick themselves when you do them.':'البنود المرتبطة بالبرامج (التسليم، المسارات، الأعطال، الروستر، المحاضر، المخالفات…) تتعلّم لحالها أول ما تسوّيها.'}</p></div>`;
   }
   const now=new Date(), end=new Date(); end.setHours(23,59,59);
   const todays=sortTasks(mine().filter(t=>isOpen(t)&&(isOver(t)||(dueDate(t.due)&&dueDate(t.due)<=end))));
