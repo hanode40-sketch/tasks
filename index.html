@@ -221,7 +221,7 @@ const I18N={
   undoCheck:'إلغاء إنجاز هذا البند؟',confirmCancel:'إلغاء هذه المهمة؟',started:'بدأت المهمة',cancelled:'أُلغيت المهمة',saving:'جاري الحفظ...',
   doneToast:'✔ تم إنجاز المهمة',me:'أنا',pickEmp:'— اختر الموظف —',eTitle:'اكتب عنوان المهمة',eTo:'اختر الموظف المكلَّف',eDue:'حدد التاريخ والوقت',
   notifyWa:'تم حفظ المهمة ✅\nإبلاغ {n} عبر واتساب؟',hello:'أهلاً',waUrgent:'مهمة عاجلة',waNew:'مهمة جديدة',waOpen:'افتح برنامج المهام',
-  err:{forbidden:'ليس لديك صلاحية لهذه العملية',missing:'اكتب عنوان المهمة',bad_assignee:'لا يمكنك تكليف هذا الموظف',bad_due:'حدد تاريخ ووقت الموعد',
+  err:{read_only:'صلاحيتك «عرض» فقط',reason:'اكتب سبب الحذف',forbidden:'ليس لديك صلاحية لهذه العملية',missing:'اكتب عنوان المهمة',bad_assignee:'لا يمكنك تكليف هذا الموظف',bad_due:'حدد تاريخ ووقت الموعد',
   closed:'هذه المهمة مغلقة',not_found:'المهمة غير موجودة — حدّث الصفحة',too_big:'الصورة كبيرة جداً',server:'حدث خطأ في الخادم، حاول مرة ثانية',
   NETWORK:'تعذّر الاتصال — تأكد من الإنترنت',AUTH:'انتهت مدة الدخول — سجّل الدخول من الشريط الأحمر ثم حاول مرة ثانية',CONFIG:'لم يُضبط رابط البرنامج بعد'}},
  en:{pageTitle:'Northwest Bus - Tasks',title:'Tasks',loading:'Loading...',refresh:'Refresh ↻',fab:'＋ New task',newTask:'New task',
@@ -244,7 +244,7 @@ const I18N={
   undoCheck:'Undo this checklist item?',confirmCancel:'Cancel this task?',started:'Task started',cancelled:'Task cancelled',saving:'Saving...',
   doneToast:'✔ Task completed',me:'Me',pickEmp:'— Select employee —',eTitle:'Enter the task title',eTo:'Select the assignee',eDue:'Set the date and time',
   notifyWa:'Task saved ✅\nNotify {n} via WhatsApp?',hello:'Hello',waUrgent:'Urgent task',waNew:'New task',waOpen:'Open the Tasks tool',
-  err:{forbidden:'You don\'t have permission for this action',missing:'Enter the task title',bad_assignee:'You can\'t assign this employee',bad_due:'Set the due date and time',
+  err:{read_only:'View-only access',reason:'Write the reason for deletion',forbidden:'You don\'t have permission for this action',missing:'Enter the task title',bad_assignee:'You can\'t assign this employee',bad_due:'Set the due date and time',
   closed:'This task is closed',not_found:'Task not found — refresh the page',too_big:'The photo is too large',server:'Server error, please try again',
   NETWORK:'Connection failed — check your internet',AUTH:'Session expired — sign in from the red bar and try again',CONFIG:'The tool link is not configured yet'}}
 };
@@ -327,6 +327,7 @@ function taskCard(t){
   else if(meTo&&t.status==='doing') acts+=`<button class="btn ok" data-a="done" data-id="${t.id}">✔ ${t_('complete')}</button>`;
   if(!meTo&&isOpen(t)) acts+=`<button class="btn wa" data-a="wa" data-id="${t.id}">${t_('wa')}</button>`;
   if(meBy&&!meTo&&isOpen(t)) acts+=`<button class="btn ghost" data-a="cancel" data-id="${t.id}">${t_('cancelTask')}</button>`;
+  if(D.canDelete) acts+=`<button class="btn ghost" data-a="del" data-id="${t.id}" style="color:#dc2626">🗑 ${LANG==='en'?'Delete':'حذف'}</button>`;
   const since=t.status==='doing'?t.started:t.created;
   const stuck=isOpen(t)?`<div class="stuck">⏳ ${t_('stuckAt')}: <b>${esc(meTo?t_('you'):t.toName)}</b> · ${t.status==='doing'?t_('st_doing'):t_('notStarted')} ${t_('since')} ${esc(agoTxt(since))}</div>`:'';
   const res=t.status==='done'?`<div class="res">✔ ${t_('doneAt')} ${esc(fmtIso(t.done))}${t.note?' — '+esc(t.note):''}${t.photo?` · <a href="${esc(t.photo)}" data-tph="${esc(t.id)}" target="_blank" rel="noopener">${t_('photo')}</a>`:''}</div>`:'';
@@ -468,6 +469,12 @@ async function action(a,id,btn){
   const t=D.tasks.find(x=>x.id===id); if(!t) return;
   if(a==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent(waText(t)),'_blank'); return; }
   if(a==='done'){ openDone(t); return; }
+  if(a==='del'){   // 🗑 حذف مهمة («كامل» أو المدير) — بسبب إلزامي، تنتقل لورقة «المحذوفة»
+    const reason=prompt((LANG==='en'?'Delete task: ':'حذف المهمة: ')+t.title+'\n\n'+(LANG==='en'?'Reason (required):':'سبب الحذف (إلزامي):')); if(reason===null) return;
+    if(reason.trim().length<3){ toast(I18N[LANG].err.reason,true); return; }
+    btn.disabled=true; const r=await apiPost({action:'delete',id,reason:reason.trim()});
+    if(!r.ok){ btn.disabled=false; toast(errText(r),true); return; }
+    D.tasks=D.tasks.filter(x=>x.id!==id); toast(LANG==='en'?'Deleted':'تم الحذف'); render(); return; }
   if(a==='cancel'&&!confirm(t_('confirmCancel'))) return;
   btn.disabled=true;
   const r=await apiPost({action:'status',id,status:a});
