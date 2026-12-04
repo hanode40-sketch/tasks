@@ -147,6 +147,9 @@ html[data-theme="dark"] .tg.red{background:#4a1d1d;color:#fca5a5}html[data-theme
 .au-go{font-size:12.5px;font-weight:700;text-decoration:none;color:#fff;background:var(--c);border-radius:8px;padding:6px 10px;white-space:nowrap}
 .au-top{display:flex;justify-content:space-between;align-items:center;margin:2px 2px 8px}.au-top h2{margin:0;font-size:15px;color:var(--nw-muted,#64748b)}.au-top a{font-size:12.5px;color:var(--nw-muted,#64748b);cursor:pointer}
 .au-ok{color:var(--nw-muted,#64748b);font-size:13.5px;text-align:center;padding:10px;border:1px dashed var(--nw-line,#e5e7eb);border-radius:12px;margin-bottom:12px}
+/* صلاحية «عرض»: يشوف المهام بدون إنشاء أو تغيير حالة */
+html.nw-ro #fab,html.nw-ro [data-a=doing],html.nw-ro [data-a=done],html.nw-ro [data-a=cancel]{display:none!important}
+html.nw-ro .chk{pointer-events:none;opacity:.75}
 </style>
 </head>
 <body>
@@ -353,7 +356,7 @@ function renderToday(){
   h+=`<div class="card" style="background:transparent;border:0;box-shadow:none;padding:4px 0 0"><h2 style="color:var(--nw-muted,#64748b);font-size:15px">${t_('myToday')}</h2></div>`;
   h+=todays.length?todays.map(taskCard).join(''):`<div class="empty">${t_('noToday')}</div>`;
   $('view').innerHTML=h;
-  $('view').querySelectorAll('.chk').forEach(el=>el.onclick=()=>toggleCheck(+el.dataset.i,el));
+  $('view').querySelectorAll('.chk').forEach(el=>el.onclick=()=>{ if(document.documentElement.classList.contains('nw-ro')) return; toggleCheck(+el.dataset.i,el); });
   if(window.AUTO) AUTO.draw();
 }
 function renderList(list,emptyTxt){
