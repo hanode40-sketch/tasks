@@ -151,6 +151,16 @@ html[data-theme="dark"] .tg.red{background:#4a1d1d;color:#fca5a5}html[data-theme
 html.nw-ro #fab,html.nw-ro [data-a=doing],html.nw-ro [data-a=done],html.nw-ro [data-a=cancel]{display:none!important}
 html.nw-ro .chk{pointer-events:none;opacity:.75}
 .autot{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(234,179,8,.18);color:#a16207;margin-inline-end:4px}
+/* خطوة بخطوة — مهمة جديدة */
+.wzs{display:flex;gap:6px;margin:0 0 14px}
+.wzs span{flex:1;text-align:center;font-size:12px;font-weight:700;padding:6px 4px;border-radius:999px;background:#e5e7eb;color:#64748b}
+.wzs span.on{background:var(--nw-navy,#13274f);color:#fff}.wzs span.done{background:#dcfce7;color:#166534}
+#m-new.wz [data-st].wzoff{display:none!important}
+#m-new:not(.wz) #n-steps,#m-new:not(.wz) #n-rev,#m-new:not(.wz) #n-next,#m-new:not(.wz) #n-back{display:none!important}
+.wzrev{background:rgba(100,116,139,.08);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.9;margin-top:4px}
+.wzrev b{color:var(--nw-muted,#64748b);font-weight:700;margin-inline-end:6px}
+.wzmode{background:none;border:0;color:var(--nw-muted,#64748b);font:inherit;font-size:12px;font-weight:700;text-decoration:underline;cursor:pointer}
+html[data-theme="dark"] .wzs span{background:#1e293b;color:#94a3b8}html[data-theme="dark"] .wzs span.done{background:#14532d;color:#bbf7d0}
 </style>
 </head>
 <body>
@@ -169,16 +179,19 @@ html.nw-ro .chk{pointer-events:none;opacity:.75}
 <!-- مهمة جديدة -->
 <div class="modal" id="m-new"><div class="sheet">
   <h2 data-i="newTask">مهمة جديدة</h2>
-  <div class="f"><label data-i="lTitle">عنوان المهمة *</label><input id="n-title" maxlength="150" data-ph="phTitle" placeholder="مثال: متابعة إصلاح الباص 4003"></div>
-  <div class="f"><label data-i="lDetails">التفاصيل</label><textarea id="n-details" maxlength="1000" data-ph="optional" placeholder="اختياري"></textarea></div>
-  <div class="f"><label data-i="lTo">المكلَّف *</label><select id="n-to"></select></div>
-  <div class="row2">
+  <div id="n-steps" class="wzs"></div>
+  <div class="f" data-st="1"><label data-i="lTo">المكلَّف *</label><select id="n-to"></select></div>
+  <div class="f" data-st="2"><label data-i="lTitle">عنوان المهمة *</label><input id="n-title" maxlength="150" data-ph="phTitle" placeholder="مثال: متابعة إصلاح الباص 4003"></div>
+  <div class="f" data-st="2"><label data-i="lDetails">التفاصيل</label><textarea id="n-details" maxlength="1000" data-ph="optional" placeholder="اختياري"></textarea></div>
+  <div class="row2" data-st="3">
     <div class="f"><label data-i="lDate">التاريخ *</label><input id="n-date" type="date"></div>
     <div class="f"><label data-i="lTime">الوقت *</label><input id="n-time" type="time"></div>
   </div>
-  <div class="f"><label data-i="lPrio">الأولوية</label><div class="seg" id="n-prio"><button type="button" data-v="normal" class="on" data-i="pNormal">عادية</button><button type="button" data-v="high" class="hi" data-i="pHigh">عاجلة</button></div></div>
+  <div class="f" data-st="3"><label data-i="lPrio">الأولوية</label><div class="seg" id="n-prio"><button type="button" data-v="normal" class="on" data-i="pNormal">عادية</button><button type="button" data-v="high" class="hi" data-i="pHigh">عاجلة</button></div></div>
+  <div id="n-rev" class="wzrev" data-st="3"></div>
   <p class="err" id="n-err"></p>
-  <div class="acts"><button class="btn pri" id="n-save" data-i="save">حفظ المهمة</button><button class="btn" data-close data-i="cancel">إلغاء</button></div>
+  <div class="acts"><button class="btn pri" id="n-next" type="button"></button><button class="btn pri" id="n-save" data-i="save">حفظ المهمة</button><button class="btn" id="n-back" type="button"></button><button class="btn" data-close data-i="cancel">إلغاء</button></div>
+  <p style="text-align:center;margin:8px 0 0"><button type="button" id="n-mode" class="wzmode"></button></p>
 </div></div>
 
 <!-- إنجاز مهمة -->
@@ -505,15 +518,43 @@ function openNew(preset){
   const [d,tm]=defaultDue(); $('n-date').value=d; $('n-time').value=tm;
   $('n-title').value=''; $('n-details').value=''; $('n-err').textContent=''; setPrio('normal');
   if(typeof preset==='string') $('n-to').value=preset;
-  $('m-new').classList.add('show'); setTimeout(()=>$('n-title').focus(),150);
+  NSTEP=(typeof preset==='string'&&preset)?2:1;
+  $('m-new').classList.add('show'); nRender(); setTimeout(()=>{ if(NWFULL||NSTEP===2) $('n-title').focus(); },150);
 }
+/* خطوة بخطوة: 1 المكلَّف · 2 المهمة · 3 الموعد والمراجعة — «عرض كامل» يرجّع النموذج الواحد */
+let NSTEP=1, NWFULL=(()=>{ try{ return localStorage.getItem('tasks_wiz_full')==='1'; }catch(e){ return false; } })();
+const NST=()=>LANG==='en'?['Assignee','Task','Due & review']:['المكلَّف','المهمة','الموعد والمراجعة'];
+function nCheck(st){
+  if(st===1&&!$('n-to').value){ $('n-err').textContent=t_('eTo'); return false; }
+  if(st===2&&!$('n-title').value.trim()){ $('n-err').textContent=t_('eTitle'); return false; }
+  $('n-err').textContent=''; return true;
+}
+function nRender(){
+  const m=$('m-new'); m.classList.toggle('wz',!NWFULL);
+  $('n-steps').innerHTML=NST().map((x,i)=>`<span class="${i+1===NSTEP?'on':i+1<NSTEP?'done':''}">${i+1<NSTEP?'✓ ':''}${x}</span>`).join('');
+  m.querySelectorAll('[data-st]').forEach(e=>e.classList.toggle('wzoff',!NWFULL&&+e.dataset.st!==NSTEP));
+  const last=NWFULL||NSTEP===3;
+  $('n-save').style.display=last?'':'none';
+  $('n-next').style.display=last?'none':'';
+  $('n-next').textContent=LANG==='en'?'Next ←':'التالي ←';
+  $('n-back').textContent=LANG==='en'?'→ Back':'→ السابق';
+  $('n-back').style.display=!NWFULL&&NSTEP>1?'':'none';
+  document.querySelector('#m-new [data-close]').style.display=!NWFULL&&NSTEP>1?'none':'';
+  $('n-mode').textContent=NWFULL?(LANG==='en'?'🧭 Step by step':'🧭 خطوة بخطوة'):(LANG==='en'?'📄 Full form':'📄 النموذج كامل');
+  if(!NWFULL&&NSTEP===3){ const o=$('n-to').selectedOptions[0], dt=$('n-details').value.trim();
+    $('n-rev').innerHTML=`<div><b>${NST()[0]}:</b>${esc(o?o.textContent:'')}</div><div><b>${NST()[1]}:</b>${esc($('n-title').value.trim())}</div>${dt?`<div><b>${LANG==='en'?'Details':'التفاصيل'}:</b>${esc(dt.length>140?dt.slice(0,140)+'…':dt)}</div>`:''}`; }
+}
+$('n-next').onclick=()=>{ if(!nCheck(NSTEP)) return; NSTEP=Math.min(3,NSTEP+1); nRender(); if(NSTEP===2) setTimeout(()=>$('n-title').focus(),50); };
+$('n-back').onclick=()=>{ $('n-err').textContent=''; NSTEP=Math.max(1,NSTEP-1); nRender(); };
+$('n-mode').onclick=()=>{ NWFULL=!NWFULL; try{ localStorage.setItem('tasks_wiz_full',NWFULL?'1':'0'); }catch(e){} nRender(); };
+$('n-title').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!NWFULL&&NSTEP===2){ e.preventDefault(); $('n-next').click(); } });
 function setPrio(v){ prio=v; $('n-prio').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); }
 $('n-prio').querySelectorAll('button').forEach(b=>b.onclick=()=>setPrio(b.dataset.v));
 $('fab').onclick=()=>openNew();
 $('n-save').onclick=async()=>{
   const title=$('n-title').value.trim(), to=$('n-to').value, d=$('n-date').value, tm=$('n-time').value;
-  if(!title) return $('n-err').textContent=t_('eTitle');
-  if(!to) return $('n-err').textContent=t_('eTo');
+  if(!to){ if(!NWFULL){ NSTEP=1; nRender(); } return $('n-err').textContent=t_('eTo'); }
+  if(!title){ if(!NWFULL){ NSTEP=2; nRender(); } return $('n-err').textContent=t_('eTitle'); }
   if(!d||!tm) return $('n-err').textContent=t_('eDue');
   const b=$('n-save'); b.disabled=true; b.textContent=t_('saving');
   const r=await apiPost({action:'create',title,details:$('n-details').value.trim(),to,due:d+' '+tm,prio});
