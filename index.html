@@ -150,6 +150,7 @@ html[data-theme="dark"] .tg.red{background:#4a1d1d;color:#fca5a5}html[data-theme
 /* صلاحية «عرض»: يشوف المهام بدون إنشاء أو تغيير حالة */
 html.nw-ro #fab,html.nw-ro [data-a=doing],html.nw-ro [data-a=done],html.nw-ro [data-a=cancel]{display:none!important}
 html.nw-ro .chk{pointer-events:none;opacity:.75}
+.autot{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(234,179,8,.18);color:#a16207;margin-inline-end:4px}
 </style>
 </head>
 <body>
@@ -350,7 +351,8 @@ function renderToday(){
     h+=`<div class="card"><h2>📋 ${perShift?t_('listOf')+' '+t_('shift'+D.shift):t_('todayList')}</h2>
       <p class="sub">${t_('xOfY').replace('{a}',done).replace('{b}',cl.length)}</p>
       <div class="prog"><i style="width:${cl.length?Math.round(done*100/cl.length):0}%"></i></div>
-      ${cl.map((c,i)=>`<div class="chk ${c.done?'done':''}" data-i="${i}"><span class="box">${c.done?'✓':''}</span><span class="tx">${esc(c.item)}</span>${c.done?`<span class="tm">${hhmm(c.done)}</span>`:''}</div>`).join('')}</div>`;
+      ${cl.map((c,i)=>`<div class="chk ${c.done?'done':''}" data-i="${i}"><span class="box">${c.done?'✓':''}</span><span class="tx">${esc(c.item)}</span>${c.done?`<span class="tm">${c.auto?`<span class="autot" title="${LANG==='en'?'Ticked automatically from the programs':'تعلّم تلقائياً من البرامج'}">⚡ ${LANG==='en'?'auto':'تلقائي'}</span> `:''}${hhmm(c.done)}</span>`:''}</div>`).join('')}
+      <p class="sub" style="margin-top:8px">⚡ ${LANG==='en'?'Items linked to the programs (handover, routes, breakdowns…) tick themselves when you do them.':'البنود المرتبطة بالبرامج (التسليم، المسارات، الأعطال…) تتعلّم لحالها أول ما تسوّيها.'}</p></div>`;
   }
   const now=new Date(), end=new Date(); end.setHours(23,59,59);
   const todays=sortTasks(mine().filter(t=>isOpen(t)&&(isOver(t)||(dueDate(t.due)&&dueDate(t.due)<=end))));
@@ -458,6 +460,7 @@ async function load(silent){
 }
 async function toggleCheck(i,el){
   const c=D.checklist[i]; if(!c||el.dataset.busy) return; el.dataset.busy=1;
+  if(c.auto){ delete el.dataset.busy; toast(LANG==='en'?'Ticked automatically from the programs':'هذا البند تعلّم تلقائياً من البرامج'); return; }
   const undo=!!c.done; if(undo&&!confirm(t_('undoCheck'))){ delete el.dataset.busy; return; }
   c.done=undo?'':new Date().toISOString(); renderToday();
   const r=await apiPost({action:'check',item:c.item,undo});
