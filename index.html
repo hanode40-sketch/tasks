@@ -209,7 +209,7 @@ const I18N={
   doneAt:'أُنجزت',photo:'الصورة',due:'الموعد',from:'من',assignee:'المكلَّف',garage:'الكراج',
   fOpen:'المفتوحة',fOver:'المتأخرة',fClosed:'المنجزة والملغاة',listOf:'قائمة',todayList:'قائمة اليوم',xOfY:'{a} من {b} منجزة — اضغط على البند عند إنجازه',
   myToday:'مهامي اليوم والمتأخرة',noToday:'لا توجد مهام مستحقة اليوم 👍',sumTitle:'ملخص المهام',hEmp:'الموظف',hTasks:'المهام',hDone:'منجزة',hOver:'متأخرة الآن',
-  hOnTime:'في الوقت',hChecks:'بنود يومية',noData:'لا توجد بيانات',
+  hOnTime:'في الوقت',hChecks:'بنود يومية',noData:'لا توجد بيانات',xls:'تقرير Excel',xSum:'ملخص الشهر',xTasks:'المهام',xRole:'الدور',xTitle:'المهمة',xDetails:'التفاصيل',xGarage:'الكراج',xPrio:'الأولوية',xStatus:'الحالة',xLate:'متأخرة',xCreated:'تاريخ الإنشاء',xNote:'ملاحظة الإنجاز',yes:'نعم',xFile:'تقرير_المهام',xFail:'تعذّر إنشاء ملف Excel',
   sumNote:'«في الوقت» = نسبة المهام المنجزة قبل موعدها من كل مهام الشهر. «بنود يومية» = عدد بنود القائمة اليومية المنجزة.',
   min:'دقيقة',hr:'ساعة',day:'يوم',and:'و',m:'د',sent:'أُرسل',waitAt:'واقف عند',noReceiver:'لم يُحدَّد المستلم',hoTitle:'تسليمات بانتظار الاستلام',
   noHo:'لا توجد تسليمات معلّقة 👍',oldHo:'تسليمات قديمة لم يُؤكَّد استلامها ({n}) — أكثر من 12 ساعة',subsTitle:'استلامات بالنيابة — آخر 24 ساعة',
@@ -232,7 +232,7 @@ const I18N={
   doneAt:'Completed',photo:'Photo',due:'Due',from:'From',assignee:'Assignee',garage:'Garage',
   fOpen:'Open',fOver:'Overdue',fClosed:'Done & cancelled',listOf:'Checklist –',todayList:"Today's checklist",xOfY:'{a} of {b} done — tap an item when completed',
   myToday:'My tasks due today & overdue',noToday:'No tasks due today 👍',sumTitle:'Tasks summary',hEmp:'Employee',hTasks:'Tasks',hDone:'Done',hOver:'Overdue now',
-  hOnTime:'On time',hChecks:'Checklist items',noData:'No data',
+  hOnTime:'On time',hChecks:'Checklist items',noData:'No data',xls:'Excel report',xSum:'Month summary',xTasks:'Tasks',xRole:'Role',xTitle:'Task',xDetails:'Details',xGarage:'Depot',xPrio:'Priority',xStatus:'Status',xLate:'Late',xCreated:'Created',xNote:'Completion note',yes:'Yes',xFile:'tasks_report',xFail:'Could not create the Excel file',
   sumNote:'"On time" = share of the month\'s tasks completed before their due time. "Checklist items" = number of daily checklist items completed.',
   min:'min',hr:'h',day:'d',and:'',m:'min',sent:'sent',waitAt:'Waiting on',noReceiver:'Receiver not set',hoTitle:'Handovers awaiting receipt',
   noHo:'No pending handovers 👍',oldHo:'Old unconfirmed handovers ({n}) — over 12 hours',subsTitle:'Received on behalf — last 24 hours',
@@ -368,10 +368,36 @@ function renderSummary(){
     const col=pct==null?'var(--muted)':pct>=80?'var(--ok)':pct>=50?'var(--warn)':'var(--bad)';
     return `<tr><td><b>${esc(r.n)}</b><br><span style="color:var(--muted);font-size:12px">${esc(rName(r.r))}</span></td><td>${r.total}</td><td>${r.done}</td><td>${r.overdue?`<b style="color:var(--bad)">${r.overdue}</b>`:0}</td><td class="pct" style="color:${col}">${pct==null?'—':pct+'%'}</td><td>${r.checks}</td></tr>`; }).join('');
   $('view').innerHTML=`<div class="card"><h2>📊 ${t_('sumTitle')}</h2>
-    <div class="f" style="margin:8px 0 12px"><select id="month">${months.map(m=>`<option ${m===s.month?'selected':''}>${m}</option>`).join('')}</select></div>
+    <div class="f" style="margin:8px 0 12px;display:flex;gap:8px;align-items:center"><select id="month" style="flex:1">${months.map(m=>`<option ${m===s.month?'selected':''}>${m}</option>`).join('')}</select><button class="btn pri" id="xlsBtn" type="button" style="white-space:nowrap">⬇️ ${t_('xls')}</button></div>
     <div style="overflow-x:auto"><table class="sum"><tr><th>${t_('hEmp')}</th><th>${t_('hTasks')}</th><th>${t_('hDone')}</th><th>${t_('hOver')}</th><th>${t_('hOnTime')}</th><th>${t_('hChecks')}</th></tr>${rows||`<tr><td colspan="6">${t_('noData')}</td></tr>`}</table></div>
     <p class="sub" style="margin-top:10px">${t_('sumNote')}</p></div>`;
   $('month').onchange=e=>{ MONTH=e.target.value; load(); };
+  $('xlsBtn').onclick=()=>exportXls(s);
+}
+
+/* ---------- تقرير Excel: ملخص الشهر + كل المهام ---------- */
+function loadExcelJS(){ return window.ExcelJS?Promise.resolve():new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'; sc.onload=ok; sc.onerror=()=>no(new Error('ExcelJS')); document.head.appendChild(sc); }); }
+async function exportXls(s){
+  const btn=$('xlsBtn'); btn.disabled=true; const old=btn.textContent; btn.textContent='⏳';
+  try{ await loadExcelJS(); const wb=new ExcelJS.Workbook(), rtl=LANG!=='en';
+    const head=(ws,cols)=>{ ws.views=[{rightToLeft:rtl,state:'frozen',ySplit:1}]; ws.columns=cols.map(c=>({header:c[0],key:c[1],width:c[2]||16}));
+      ws.getRow(1).eachCell(c=>{ c.font={bold:true,color:{argb:'FFFFFFFF'}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F3F7A'}}; c.alignment={vertical:'middle',horizontal:'center',wrapText:true}; }); };
+    const w1=wb.addWorksheet(t_('xSum'));
+    head(w1,[[t_('hEmp'),'n',26],[t_('xRole'),'r',16],[t_('hTasks'),'total',10],[t_('hDone'),'done',10],[t_('hOver'),'overdue',12],[t_('hOnTime'),'pct',12],[t_('hChecks'),'checks',12]]);
+    (s.rows||[]).forEach(r=>w1.addRow({n:r.n,r:rName(r.r),total:r.total,done:r.done,overdue:r.overdue,pct:r.total?Math.round(r.onTime*100/r.total)+'%':'',checks:r.checks}));
+    const m=s.month||MONTH, T=(D.tasks||[]).filter(t=>!m||String(t.due).startsWith(m)||String(t.created||'').startsWith(m)||fmtIso(t.created).startsWith(m))
+      .sort((a,b)=>String(a.due).localeCompare(String(b.due)));
+    const w2=wb.addWorksheet(t_('xTasks'));
+    head(w2,[[t_('xTitle'),'title',32],[t_('xDetails'),'details',34],[t_('assignee'),'toName',22],[t_('from'),'byName',22],[t_('xGarage'),'garage',14],[t_('xPrio'),'prio',10],[t_('due'),'due',17],[t_('xStatus'),'status',12],[t_('xLate'),'late',10],[t_('xCreated'),'created',17],[t_('doneAt'),'done',17],[t_('xNote'),'note',30]]);
+    T.forEach(t=>{ const dd=dueDate(t.due), dn=t.done?new Date(t.done):null;
+      const late=t.status==='done'?(dd&&dn&&dn>dd?t_('yes'):''):(isOver(t)?t_('yes'):'');
+      w2.addRow({title:t.title,details:t.details||'',toName:t.toName||t.to,byName:t.byName||t.by,garage:t.garage?gName(t.garage):'',prio:t.prio==='high'?t_('pHigh'):t_('pNormal'),
+        due:String(t.due||'').slice(0,16),status:t_('st_'+t.status),late,created:fmtIso(t.created),done:fmtIso(t.done),note:t.note||''}); });
+    const buf=await wb.xlsx.writeBuffer(), a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); a.download=t_('xFile')+'_'+m+'.xlsx';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(e){ toast(t_('xFail'),1); }
+  btn.disabled=false; btn.textContent=old;
 }
 function agoTxt(iso){ const d=new Date(iso); if(isNaN(d)) return ''; const m=Math.max(0,Math.round((Date.now()-d)/60000));
   if(m<60) return m+' '+t_('min'); const h=Math.floor(m/60); if(h<24) return h+' '+t_('hr')+(m%60?' '+t_('and')+(m%60)+' '+t_('m'):''); const dd=Math.floor(h/24); return dd+' '+t_('day')+(h%24?' '+t_('and')+(h%24)+' '+t_('hr'):''); }
