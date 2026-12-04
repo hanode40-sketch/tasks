@@ -560,7 +560,7 @@ window.AUTO = (function () {
   const call = (a, b) => window.NWAuth && NWAuth.call ? NWAuth.call(a, b || {}).catch(() => null) : Promise.resolve(null);
   const myGar = () => { const g = ((DD() && DD().me && D.me.g) || (window.NWAuth && NWAuth.garages) || []).map(x => String(x).replace(/كراج/g, '').trim()).filter(Boolean); return (DD() && DD().me && (D.me.r === 'مدير' || D.me.r === 'مدير تنفيذي')) ? [] : g; };
   const inMine = g => { const m = myGar(); return !m.length || m.includes(g); };
-  const isSup = () => !!(DD() && (DD().canAssign || (DD().me && /مدير|مشرف/.test(DD().me.r || ''))));
+  const isSup = () => !!(DD() && (DD().canAssign || (DD().me && ['مدير','مدير تنفيذي','مشرف'].includes(DD().me.r || ''))));
 
   async function load(silent) {
     if (LOADING || (silent && Date.now() - LAST < 110e3)) return; LOADING = true; ERR = '';
