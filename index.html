@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <script>try{var t=localStorage.getItem('nwTheme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
-<script src="https://hanode40-sketch.github.io/all-op/auth.js" data-tool="tasks"></script>
+<script src="https://op.nwbus.sa/all-op/auth.js" data-tool="tasks"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f2d4d">
 <title>نورث ويست باص - المهام</title>
@@ -582,7 +582,7 @@ window.AUTO = (function () {
   const DD = () => (typeof D !== 'undefined' ? D : null);
   const LEAD_H = 6, CARD_WIN_H = 3, DAYS_AHEAD = 1;
   const FINES_API = 'https://script.google.com/macros/s/AKfycbyhMGws-oWKytVX3_tG_C9SsEwvf6cyLzCJmuiRpm4OyCS3xYcoFmjFfxuRcOrNDTmxfw/exec';
-  const TRIP = 'https://hanode40-sketch.github.io/trip/', FINES = 'https://hanode40-sketch.github.io/fines/', DRV = 'https://hanode40-sketch.github.io/all-op/drivers.html';
+  const TRIP = 'https://op.nwbus.sa/trip/', FINES = 'https://op.nwbus.sa/fines/', DRV = 'https://op.nwbus.sa/all-op/drivers.html';
   const GAR = [[/shumays|shumais|yanbu|jeddah|makkah|mecca|الشميسي|جدة|مكة|ينبع/i, 'الشميسي'], [/riyadh|الرياض/i, 'الرياض'], [/madinah|medina|rafha|المدينة|رفحاء/i, 'المدينة'], [/tabuk|haql|تبوك/i, 'تبوك'], [/jazan|jizan|جازان/i, 'جازان'], [/khamis|خميس/i, 'خميس مشيط'], [/hail|حائل/i, 'حائل'], [/bashayer|البشائر/i, 'البشائر'], [/buraydah|qassim|بريدة/i, 'بريدة']];
   const garOf = x => { for (const [re, g] of GAR) if (re.test(x || '')) return g; return ''; };
   const DEP = { 'Shumaysi':'الشميسي','Madinah':'المدينة','Tabuk':'تبوك','Riyadh':'الرياض','Jazan':'جازان','Khamis Mushait':'خميس مشيط','Al Bashayer':'البشائر','Buraydah':'بريدة','Hail':'حائل' };
