@@ -483,7 +483,7 @@ async function toggleCheck(i,el){
 function waText(t){ return `📋 ${t.prio==='high'?t_('waUrgent'):t_('waNew')}: ${t.title}\n${t_('assignee')}: ${t.toName}\n${t_('due')}: ${t.due}${t.garage?'\n'+t_('garage')+': '+gName(t.garage):''}${t.details?'\n\n'+t.details:''}\n\n${t_('from')}: ${t.byName}\n${t_('waOpen')}: ${location.origin+location.pathname}`; }
 async function action(a,id,btn){
   const t=D.tasks.find(x=>x.id===id); if(!t) return;
-  if(a==='wa'){ window.open('https://wa.me/?text='+encodeURIComponent(waText(t)),'_blank'); return; }
+  if(a==='wa'){ window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(waText(t)),'_blank'); return; }
   if(a==='done'){ openDone(t); return; }
   if(a==='del'){   // 🗑 حذف مهمة («كامل» أو المدير) — بسبب إلزامي، تنتقل لورقة «المحذوفة»
     const reason=prompt((LANG==='en'?'Delete task: ':'حذف المهمة: ')+t.title+'\n\n'+(LANG==='en'?'Reason (required):':'سبب الحذف (إلزامي):')); if(reason===null) return;
@@ -561,7 +561,7 @@ $('n-save').onclick=async()=>{
   b.disabled=false; b.textContent=t_('save');
   if(!r.ok){ $('n-err').textContent=errText(r); return; }
   D.tasks.unshift(r.task); $('m-new').classList.remove('show'); if(TAB!=='team'){ TAB='assigned'; FILTER='open'; } render(); load(true);
-  if(r.task.to!==D.me.u && confirm(t_('notifyWa').replace('{n}',r.task.toName))) window.open('https://wa.me/?text='+encodeURIComponent(waText(r.task)),'_blank');
+  if(r.task.to!==D.me.u && confirm(t_('notifyWa').replace('{n}',r.task.toName))) window.open('https://api.whatsapp.com/send?text='+encodeURIComponent(waText(r.task)),'_blank');
 };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('show'));
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) m.classList.remove('show'); }));
